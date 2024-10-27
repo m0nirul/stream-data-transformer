@@ -1,0 +1,53 @@
+rules:
+  - name: "nginx_access_log"
+    # Optional: A regex to quickly filter which lines this rule *might* apply to.
+    # If absent, the rule's `extraction` regex is the first check.
+    line_pattern: '^(\S+) \S+ \S+ \[([^\]]+)\] "([^"]+)" (\d+) (\d+|-)$'
+    extraction:
+      regex:
+        pattern: '^(\S+) \S+ \S+ \[([^\]]+)\] "([^"]+)" (\d+) (\d+|-)$'
+        field_names: ["ip", "timestamp", "request", "status", "size"]
+    filters:
+      - field: "status"
+        operator: "ne" # Not Equals
+        value: "404"
+      - field: "request"
+        operator: "contains"
+        value: "/api/"
+    output_mapping:
+      client_ip: { field: "ip" }
+      req_time: { field: "timestamp" }
+      req_path: { field: "request" }
+      http_status: { field: "status" }
+      data_size: { field: "size" }
+      log_type: { literal: "access" } # Add a static field
+
+  - name: "generic_error_line"
+    line_pattern: '^\[ERROR\] (.+)$'
+    extraction:
+      regex:
+        pattern: '^\[ERROR\] (.+)$'
+        field_names: ["message"]
+    output_mapping:
+      level: { literal: "ERROR" }
+      error_message: { field: "message" }
+
+  - name: "csv_data_example"
+    # Example for delimiter-based extraction (if line_pattern matches or is absent)
+    line_pattern: '^[^,]+,[^,]+,[^,]+,\d+,\d+$' # Matches lines with 5 comma-separated fields where 4th and 5th are numbers
+    extraction:
+      delimiter:
+        delimiter: ","
+        field_names: ["col1", "col2", "col3", "count", "value"]
+    filters:
+      - field: "count"
+        operator: "gt"
+        value: 100
+    output_mapping:
+      item_id: { field: "col1" }
+      description: { field: "col3" }
+      numeric_count: { field: "count" }
+      processed_at: { literal: "{{CURRENT_TIMESTAMP}}" } # Placeholder for future dynamic literal support
+
+# Default output format if not specified via CLI. Can be 'json', 'csv', or 'plaintext'.
+default_output_format: json
