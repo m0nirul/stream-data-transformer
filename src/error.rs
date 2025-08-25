@@ -1,22 +1,29 @@
-use std::{io, path::PathBuf};
 use thiserror::Error;
+use std::io;
 
-pub type AppResult<T> = Result<T, AppError>;
-
-#[derive(Error, Debug)]
-pub enum AppError {
+/// Represents all possible errors that can occur within the stream-data-transformer application.
+#[derive(Debug, Error)]
+#[non_exhaustive] // Allow adding new variants without breaking downstream matches
+pub enum TransformerError {
+    /// An I/O error occurred.
     #[error("I/O error: {0}")]
     Io(#[from] io::Error),
+
+    /// An error occurred during configuration parsing or validation.
     #[error("Configuration error: {0}")]
     Config(String),
-    #[error("Parsing error: {0}")]
+
+    /// An error related to parsing input data (e.g., regex failure, delimiter mismatch).
+    #[error("Input parsing error: {0}")]
     Parsing(String),
-    #[error("Transformation error: {0}")]
-    Transformation(String),
-    #[error("Invalid input path: {0}")]
-    InvalidInputPath(PathBuf),
-    #[error("Invalid output format: {0}")]
-    InvalidOutputFormat(String),
-    #[error("Unknown error: {0}")]
-    Unknown(String),
+
+    /// An error related to applying transformation rules.
+    #[error("Transformation rule error: {0}")]
+    RuleApplication(String),
+
+    /// An error from a third-party crate or an unexpected state.
+    #[error("Internal error: {0}")]
+    Internal(String),
 }
+
+// Future: Add `From` implementations for other crate errors if necessary.

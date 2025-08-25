@@ -2,17 +2,11 @@
 name = "stream-data-transformer"
 version = "0.1.0"
 edition = "2021"
-description = "A Rust library and CLI tool for declarative transformation of streaming, line-oriented data."
-authors = ["Your Name <your.email@example.com>"]
-license = "MIT"
-readme = "README.md"
-homepage = "https://github.com/your-org/stream-data-transformer"
-repository = "https://github.com/your-org/stream-data-transformer"
-keywords = ["stream", "data", "transform", "cli", "declarative"]
-
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-# Added for declarative configuration parsing
+anyhow = "1.0" # For top-level error handling
+clap = { version = "4.0", features = ["derive"] } # Assuming CLI args
+regex = "1.0" # For regex-based field extraction
 serde = { version = "1.0", features = ["derive"] }
-serde_yaml = "0.9"
+serde_yaml = "0.9" # For TOML/YAML configuration (assuming YAML for now)
+thiserror = "1.0" # For defining custom error types

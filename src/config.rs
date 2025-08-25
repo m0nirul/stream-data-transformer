@@ -1,86 +1,57 @@
-//! Defines the data structures for declarative transformation rules.
-//! These structures are designed to be deserialized from configuration files
-//! (e.g., YAML or TOML) using `serde`.
-
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 
-/// The top-level configuration for the stream data transformer.
-#[derive(Debug, Deserialize, Serialize)]
-pub struct Config {
-    /// A list of transformation rules to be applied.
+/// The main application configuration, typically loaded from a TOML or YAML file.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)] // Prevent loading configurations with unknown fields
+pub struct AppConfig {
+    /// Input source configuration (e.g., stdin, file path).
+    pub input: InputConfig,
+    /// Output destination and format configuration.
+    pub output: OutputConfig,
+    /// A list of transformation rules to apply.
+    #[serde(default)] // Allow rules to be optional and default to an empty vec
     pub rules: Vec<TransformationRule>,
 }
 
-/// Represents a single transformation rule definition.
-#[derive(Debug, Deserialize, Serialize)]
-pub struct TransformationRule {
-    /// A unique name for this rule.
-    pub name: String,
-    /// An optional description of the rule's purpose.
-    #[serde(default)]
-    pub description: Option<String>,
-    /// Configuration specifying how input lines should be parsed.
-    pub input: InputConfig,
-    /// An optional map of field names to their definitions for extraction or creation.
-    #[serde(default)]
-    pub fields: Option<HashMap<String, FieldDefinition>>,
-    // TODO: Add `filters: Option<Vec<Filter>>` for conditional processing.
-    // TODO: Add `transformations: Option<Vec<Transformation>>` for field manipulation.
-    // TODO: Add `output: Option<OutputConfig>` for specifying output format.
-}
-
-/// Specifies how input data lines should be parsed into structured records.
-#[derive(Debug, Deserialize, Serialize)]
-#[serde(untagged)] // Allows for flexible YAML structures without a tag field
+/// Defines the input source for the data stream.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(untagged)] // Allows for flexible deserialization based on fields
 pub enum InputConfig {
-    /// Parses input lines as Comma Separated Values (or other delimiters).
-    Csv {
-        /// The character used as a delimiter between fields.
-        delimiter: char,
-        /// Whether the input data includes a header row.
-        #[serde(default)]
-        has_headers: bool,
-    },
-    /// Parses input lines using a regular expression.
-    Regex {
-        /// The regex pattern to match against each line.
-        pattern: String,
-        /// Optional list of names for regex capture groups to be extracted as fields.
-        #[serde(default)]
-        capture_groups: Option<Vec<String>>,
-    },
-    /// Treats each line as a single, untransformed string.
-    PlainText,
+    /// Input from a file path.
+    File { path: String },
+    /// Input from standard input.
+    Stdin,
 }
 
-/// Defines how a specific field is sourced or generated within a record.
-#[derive(Debug, Deserialize, Serialize)]
-pub struct FieldDefinition {
-    /// The method used to source the field's value.
-    pub source: FieldSource,
-    /// An optional default value to use if the field cannot be extracted or is empty.
-    #[serde(default)]
-    pub default: Option<String>,
-    // TODO: Add `type: Option<FieldType>` for type conversion (e.g., `String`, `Int`, `Float`, `Bool`).
-    // TODO: Add `format: Option<String>` for output formatting (e.g., date formats).
+/// Defines the output destination and format.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct OutputConfig {
+    /// The format for the output data (e.g., "json", "csv", "plaintext").
+    pub format: String, // Consider making this an enum later
+    /// Optional output file path. If None, output to stdout.
+    pub path: Option<String>,
 }
 
-/// Specifies the origin or generation method for a field's value.
-#[derive(Debug, Deserialize, Serialize)]
-pub enum FieldSource {
-    /// Extracts the field from a specific numerical index (e.g., CSV column index).
-    Index(usize),
-    /// Extracts the field from a named regular expression capture group.
-    RegexCapture(String),
-    /// Assigns a constant string value to the field.
-    Constant(String),
-    /// The field's value is derived from an expression involving other fields.
-    #[serde(rename = "derived_from")]
-    Derived {
-        /// A placeholder for an expression that defines how the field is calculated.
-        /// This could be a simple reference or a complex formula.
-        expression: String,
-    },
-    // TODO: Add `JsonPath(String)` for JSON input sources.
+/// Represents a single transformation rule.
+/// This will be fleshed out as rules are defined.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct TransformationRule {
+    pub name: String,
+    pub r#type: String, // Renamed to avoid keyword collision if `type` is common
+    // More fields will be added here for specific rule types
+}
+
+impl Default for AppConfig {
+    fn default() -> Self {
+        Self {
+            input: InputConfig::Stdin,
+            output: OutputConfig {
+                format: "json".to_string(),
+                path: None,
+            },
+            rules: Vec::new(),
+        }
+    }
 }
