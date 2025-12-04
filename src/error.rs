@@ -1,29 +1,35 @@
-use thiserror::Error;
 use std::io;
 
-/// Represents all possible errors that can occur within the stream-data-transformer application.
-#[derive(Debug, Error)]
-#[non_exhaustive] // Allow adding new variants without breaking downstream matches
-pub enum TransformerError {
-    /// An I/O error occurred.
+/// Custom error type for the stream data transformer.
+#[derive(Debug, thiserror::Error)]
+pub enum AppError {
+    /// Error related to I/O operations (e.g., reading files, stdin).
     #[error("I/O error: {0}")]
     Io(#[from] io::Error),
 
-    /// An error occurred during configuration parsing or validation.
+    /// Error related to parsing configuration files (e.g., YAML).
     #[error("Configuration error: {0}")]
-    Config(String),
+    Config(#[from] crate::config::ConfigError),
 
-    /// An error related to parsing input data (e.g., regex failure, delimiter mismatch).
-    #[error("Input parsing error: {0}")]
-    Parsing(String),
+    /// Error during regex compilation or matching.
+    #[error("Regex error: {0}")]
+    Regex(#[from] regex::Error),
 
-    /// An error related to applying transformation rules.
-    #[error("Transformation rule error: {0}")]
-    RuleApplication(String),
+    /// Error for invalid data format or parsing issues.
+    #[error("Data parsing error: {0}")]
+    DataParsing(String),
 
-    /// An error from a third-party crate or an unexpected state.
-    #[error("Internal error: {0}")]
-    Internal(String),
+    /// Error for unsupported or invalid transformation rules.
+    #[error("Invalid rule: {0}")]
+    InvalidRule(String),
+
+    /// Catch-all for other unexpected errors.
+    #[error("An unexpected error occurred: {0}")]
+    Other(String),
 }
 
-// Future: Add `From` implementations for other crate errors if necessary.
+impl From<&str> for AppError {
+    fn from(s: &str) -> Self {
+        AppError::Other(s.to_string())
+    }
+}
